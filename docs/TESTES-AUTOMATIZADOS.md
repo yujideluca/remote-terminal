@@ -28,7 +28,7 @@ Gate green (syntax of 5 scripts, shellcheck `-S warning`, sandbox test). Mutatio
 
 ## Limitations and residual risks
 - Real behaviour is NOT proven: real apt install, real sshd accepting the drop-in (`sshd -t` is a stand-in), real Tailscale login, the Ubuntu codename in the Tailscale repo URL (`resolute`, tied to the laptop's release), a second run on a machine that already has the packages. Needs a throwaway machine (container with systemd or a VM) and a blocking CI job; tracked as an issue.
-- The sandbox test skips silently without bubblewrap; whether CI's runner has it and the test ran there was not visible in the CI logs of the earlier runs (logs expired).
+- The sandbox test skips silently without bubblewrap. Observed: on CI run 49334604091 (2026-12-14) it ran and passed ("setup-sudo sandbox test ok"), so CI has bubblewrap today; nothing makes a future runner without it fail.
 
 ## Recommendations
 1. Real run of the script twice on a throwaway Ubuntu machine in CI (assert sshd configuration with the real `sshd -T`, `authorized_keys`, idempotence).
