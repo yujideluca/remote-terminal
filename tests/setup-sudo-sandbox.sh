@@ -40,4 +40,16 @@ res=$(sandbox 'bash /setup-sudo.sh "$1" >/dev/null 2>&1; bash /setup-sudo.sh "$1
 grep -qx 'PasswordAuthentication no' <<<"$res" || fail "password login not disabled"
 grep -qx 'AllowUsers yuji' <<<"$res" || fail "AllowUsers missing"
 grep -q '^apt-get install -y openssh-server tailscale tmux' "$work/log/calls.txt" || fail "packages not installed"
+# The whole hardening drop-in, line by line (a dropped line would reopen a login path)
+for line in 'PasswordAuthentication no' 'KbdInteractiveAuthentication no' 'PermitRootLogin no' 'AllowUsers yuji'; do
+  grep -qx "$line" <<<"$res" || fail "sshd drop-in lacks: $line"
+done
+# The ssh service is checked, enabled and restarted, in that order, and Tailscale is started and logged in
+calls="$work/log/calls.txt"
+line_of() { grep -n -m1 -x "$1" "$calls" | cut -d: -f1 || true; }
+t=$(line_of 'sshd -t'); e=$(line_of 'systemctl enable --now ssh'); r=$(line_of 'systemctl restart ssh')
+[ -n "$t" ] && [ -n "$e" ] && [ -n "$r" ] || fail "sshd -t, enable --now ssh and restart ssh must all run"
+[ "$t" -lt "$e" ] && [ "$t" -lt "$r" ] || fail "sshd -t must run before the ssh service is enabled or restarted"
+grep -qx 'systemctl enable --now tailscaled' "$calls" || fail "tailscaled not enabled"
+grep -qx 'tailscale up' "$calls" || fail "tailscale up not run"
 echo "setup-sudo sandbox test ok"
